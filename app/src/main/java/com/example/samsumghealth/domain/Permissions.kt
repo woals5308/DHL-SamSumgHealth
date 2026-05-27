@@ -8,14 +8,20 @@ object Permissions {
 
     val PERMISSIONS = setOf<Permission>(
         // 1. 걸음 수(STEPS) 읽기 권한
-        Permission.Companion.of(
-            DataTypes.Companion.STEPS,
+        Permission.of(
+            DataTypes.STEPS,
             AccessType.READ
         ),
 
         // 2. 걸음 수 목표(STEPS_GOAL) 읽기 권한
-        Permission.Companion.of(
-            DataTypes.Companion.STEPS_GOAL,
+        Permission.of(
+            DataTypes.STEPS_GOAL,
+            AccessType.READ
+        ),
+
+        // 3. 심박수(HEART_RATE) 읽기 권한 추가
+        Permission.of(
+            DataTypes.HEART_RATE,
             AccessType.READ
         )
     )
