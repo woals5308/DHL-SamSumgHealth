@@ -1,0 +1,1 @@
+SamSumgHealth 연동
