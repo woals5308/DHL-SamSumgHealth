@@ -5,126 +5,82 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.samsumghealth.domain.HeartRateLog
 import com.example.samsumghealth.domain.ReadHeartRateLogsByDateUseCase
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch // 👈 비동기 복구용 추가
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HeartRateLogScreen(useCase: ReadHeartRateLogsByDateUseCase) { // 걸음 수처럼 UseCase 직접 주입
+fun HeartRateLogScreen(useCase: ReadHeartRateLogsByDateUseCase) {
+    val scope = rememberCoroutineScope() // 👈 걸음 수 구조와 동일하게 선언 유지
+
+    var selectedDate by remember { mutableStateOf("2026-05-21") }
     var heartRateLogs by remember { mutableStateOf<List<HeartRateLog>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
 
-    // 화면이 켜지면 오늘 날짜 데이터를 즉시 읽어옴 (걸음 수 패턴 미러링)
-    LaunchedEffect(Unit) {
+    // 🔄 걸음 수랑 똑같지만, 껐다 켤 때 무한 로딩되는 현상만 scope.launch로 방어
+    LaunchedEffect(selectedDate) {
         isLoading = true
-        try {
-            val todayStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
-            heartRateLogs = useCase.invoke(todayStr)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        } finally {
-            isLoading = false
+        scope.launch {
+            try {
+                heartRateLogs = useCase.invoke(selectedDate)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                isLoading = false // 💡 데이터가 로그에 찍히면 무조건 로딩 바를 끄도록 보장
+            }
         }
     }
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("실시간 연속 심박수 기록", fontWeight = FontWeight.Bold) }
-            )
+            TopAppBar(title = { Text("실시간 연속 심박수 기록") })
         }
     ) { paddingValues ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (heartRateLogs.isEmpty()) {
-                Text(
-                    text = "선택한 날짜의 심박수 데이터가 없습니다.",
-                    modifier = Modifier.align(Alignment.Center),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(heartRateLogs) { log ->
-                        HeartRateCard(log = log)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun HeartRateCard(log: HeartRateLog) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // 날짜 입력창 (걸음 수와 완전히 동일)
+            OutlinedTextField(
+                value = selectedDate,
+                onValueChange = { selectedDate = it },
+                label = { Text("조회할 날짜 (YYYY-MM-DD)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (isLoading) {
+                CircularProgressIndicator(modifier = Modifier.padding(top = 32.dp))
+            } else if (heartRateLogs.isEmpty()) {
                 Text(
-                    text = log.time,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    text = "해당 날짜의 심박수 데이터가 없습니다.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 32.dp)
                 )
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = "${log.bpm}",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Text(
-                        text = " BPM (평균)",
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(heartRateLogs) { log ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(text = "측정 시간: ${log.time}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(text = "❤️ 평균 심박수: ${log.bpm} BPM", style = MaterialTheme.typography.bodyMedium)
+                                Text(text = "• 최소: ${log.minBpm} BPM | 최대: ${log.maxBpm} BPM", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "최소: ${log.minBpm} BPM",
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-                Text(
-                    text = "최대: ${log.maxBpm} BPM",
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.error
-                )
             }
         }
     }

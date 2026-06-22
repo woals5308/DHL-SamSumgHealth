@@ -50,7 +50,7 @@ fun HealthMainScreen(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
             ) {
-                Text("💤 수면 데이터 보기 (준비중)", style = MaterialTheme.typography.bodyLarge)
+                Text("💤 수면 데이터 보기", style = MaterialTheme.typography.bodyLarge)
             }
         }
     }

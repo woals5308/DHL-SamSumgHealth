@@ -19,9 +19,15 @@ object Permissions {
             AccessType.READ
         ),
 
-        // 3. 심박수(HEART_RATE) 읽기 권한 추가
+        // 3. 심박수(HEART_RATE) 읽기 권한
         Permission.of(
             DataTypes.HEART_RATE,
+            AccessType.READ
+        ),
+
+        // 4. 수면(SLEEP) 읽기 권한 추가!
+        Permission.of(
+            DataTypes.SLEEP,
             AccessType.READ
         )
     )
